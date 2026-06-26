@@ -1,0 +1,264 @@
+{
+  "info": {
+    "name": "Quote Management API",
+    "description": "Complete Postman collection for the Quote Management Backend API. Includes all CRUD operations, search, pagination, and AI analysis endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "quoteId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Check if the API is running and healthy."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quotes",
+      "item": [
+        {
+          "name": "Create Quote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();",
+                  "if (response.success && response.data && response.data.id) {",
+                  "    pm.collectionVariables.set('quoteId', response.data.id);",
+                  "    console.log('Saved quoteId:', response.data.id);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 201', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Response has correct structure', () => {",
+                  "    pm.expect(response.success).to.be.true;",
+                  "    pm.expect(response.data).to.have.property('id');",
+                  "    pm.expect(response.data).to.have.property('customer');",
+                  "    pm.expect(response.data).to.have.property('project');",
+                  "    pm.expect(response.data.status).to.equal('New');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer\": \"Acme Corporation\",\n  \"project\": \"Office Renovation Q4\",\n  \"estimated_value\": 75000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes"]
+            },
+            "description": "Create a new quote request. Customer and project are required."
+          }
+        },
+        {
+          "name": "Create Quote (Validation Error)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estimated_value\": -100\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes"]
+            },
+            "description": "Demonstrates validation errors: missing customer, missing project, negative estimated_value."
+          }
+        },
+        {
+          "name": "List Quotes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "List all quotes with pagination."
+          }
+        },
+        {
+          "name": "List Quotes (Search by Customer)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes?customer=Acme",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes"],
+              "query": [
+                {
+                  "key": "customer",
+                  "value": "Acme"
+                }
+              ]
+            },
+            "description": "Search quotes by customer name (partial match)."
+          }
+        },
+        {
+          "name": "List Quotes (Search by Project)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes?project=Renovation",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes"],
+              "query": [
+                {
+                  "key": "project",
+                  "value": "Renovation"
+                }
+              ]
+            },
+            "description": "Search quotes by project name (partial match)."
+          }
+        },
+        {
+          "name": "Get Quote by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes/{{quoteId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes", "{{quoteId}}"]
+            },
+            "description": "Get a single quote by its UUID, including analysis result."
+          }
+        },
+        {
+          "name": "Get Quote (Not Found)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes/00000000-0000-0000-0000-000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Demonstrates 404 response for a non-existent quote."
+          }
+        },
+        {
+          "name": "Update Status (In Review)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"In Review\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes/{{quoteId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes", "{{quoteId}}", "status"]
+            },
+            "description": "Update quote status to 'In Review'."
+          }
+        },
+        {
+          "name": "Update Status (Invalid)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Rejected\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes/{{quoteId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes", "{{quoteId}}", "status"]
+            },
+            "description": "Demonstrates validation error for an invalid status value."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analysis",
+      "item": [
+        {
+          "name": "Analyze Quote",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes/{{quoteId}}/analyze",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "quotes", "{{quoteId}}", "analyze"]
+            },
+            "description": "Trigger AI analysis for a quote. Requires the FastAPI service to be running. Returns 503 if FastAPI is unavailable."
+          }
+        }
+      ]
+    }
+  ]
+}
